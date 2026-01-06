@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>သူနာပြုဖြစ်မယ့် ညီမလေးအတွက် လုပ်ငန်းစဉ်</title>
+    <style>
+        :root { --p-soft: #fff0f6; --p-main: #ff85c0; --p-dark: #eb2f96; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--p-soft); padding: 15px; margin: 0; color: #333; font-weight: bold; }
+        .container { max-width: 450px; margin: auto; }
+        .header { background: white; padding: 20px; border-radius: 20px; text-align: center; border: 2px solid var(--p-main); margin-bottom: 15px; }
+        .section-title { font-size: 14px; color: white; background: var(--p-main); padding: 5px 15px; border-radius: 20px; display: inline-block; margin: 15px 0 10px; }
+        .task-card { background: white; padding: 12px; border-radius: 15px; margin-bottom: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .task-row { display: flex; align-items: center; gap: 12px; }
+        input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--p-dark); cursor: pointer; }
+        .task-text { font-size: 15px; flex-grow: 1; }
+        .note-input { width: 100%; border: none; border-bottom: 1px dashed #ddd; padding: 5px 0; font-size: 12px; color: #666; outline: none; margin-top: 8px; background: transparent; }
+        .time-box { display: inline-flex; align-items: center; background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-top: 5px; border: 1px solid #c8e6c9; }
+        
+        /* အစ်ကိုလိုချင်တဲ့ စာလုံးသေးသေး ကျစ်ကျစ်လျစ်လျစ် မှတ်တမ်း Style */
+        .history-section { background: #fafafa; padding: 12px; border-radius: 15px; border: 1.5px solid #333; margin-top: 20px; }
+        .history-log { font-size: 11px; line-height: 1.6; color: #000; }
+        .loader { display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 100; justify-content: center; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div id="loading" class="loader">⚙️ စာရင်းစစ်နေသည်...</div>
+
+<div class="container">
+    <div class="header">
+        <h2 style="color:var(--p-dark); margin:0; font-size:18px;">🩺 သူနာပြုဖြစ်မယ့် ညီမလေးအတွက် လုပ်ငန်းစဉ် 🌸</h2>
+        <div id="currentDate" style="font-size: 13px; color: #888; margin-top: 5px;"></div>
+    </div>
+
+    <div id="taskList"></div>
+
+    <div class="history-section">
+        <div style="font-size: 13px; font-weight: 900; border-bottom: 1px solid #333; margin-bottom: 8px; padding-bottom: 3px;">📊 နေ့စဉ်မှတ်တမ်း (ကျစ်လျစ်မှု)</div>
+        <div id="historyLogs" class="history-log"></div>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw5Hu2VjjNGCb5j0ZfCxpsNPpJrHGZGzHt5UX0q1qUwAShm94eOLFhoaXCYJYChXYx59A/exec";
+    const tasks = [
+        {id:'t1', text:'အိပ်ရာသိမ်းခြင်း'}, {id:'t2', text:'မျက်နှာသစ်၊ သွားတိုက်'}, {id:'t3', text:'တံမြက်စည်းလှည်းခြင်း'},
+        {id:'t4', text:'ရေချိုးခြင်း'}, {id:'t5', text:'ဘုရားပန်းအိုးလဲခြင်း'}, {id:'t6', text:'ထမင်းအိုးတည်ခြင်း'},
+        {id:'t7', text:'ရေချိုးခြင်း'}, {id:'t8', text:'ကိုယ်လက်သန့်ရှင်းရေး'}, {id:'t9', text:'စာကျက်ခြင်း'},
+        {id:'t10', text:'အထတ်ပညာတစ်ခုခုလေ့လာခြင်း'}, {id:'t11', text:'မိသားစုနဲ့အချိန်ပေးခြင်း'}, {id:'t12', text:'ဘုရားရှိခိုးပြီးအိပ်ခြင်း'}
+    ];
+
+    window.onload = function() {
+        const today = new Date().toLocaleDateString('en-GB');
+        document.getElementById('currentDate').innerText = "ယနေ့ရက်စွဲ - " + today;
+        renderTasks();
+        loadCloud();
+    };
+
+    function renderTasks() {
+        let html = '<div class="section-title">🌅 မနက်ပိုင်း</div>';
+        tasks.forEach((t, i) => {
+            if(i === 6) html += '<div class="section-title">🌇 ညနေပိုင်း</div>';
+            html += `<div class="task-card">
+                <div class="task-row"><input type="checkbox" id="${t.id}" onchange="sync('${t.id}')"><span class="task-text">${t.text}</span></div>
+                <div id="s${t.id}"></div>
+                <input type="text" id="n${t.id}" class="note-input" placeholder="မှတ်ချက်ရေးရန်..." onblur="sync('${t.id}')">
+            </div>`;
+        });
+        document.getElementById('taskList').innerHTML = html;
+    }
+
+    async function loadCloud() {
+        document.getElementById('loading').style.display = 'flex';
+        try {
+            const res = await fetch(SCRIPT_URL);
+            const data = await res.json();
+            const today = new Date().toLocaleDateString('en-GB');
+            let logText = `<b>📅 ${today}</b><br>`;
+
+            tasks.forEach(t => {
+                const cloudRow = data.find(r => r[1] === t.id);
+                const cb = document.getElementById(t.id);
+                const sp = document.getElementById('s'+t.id);
+                const ni = document.getElementById('n'+t.id);
+                
+                if (cloudRow && cloudRow[2] === true) {
+                    cb.checked = true;
+                    // အချိန်ကို string အဖြစ်သေချာအောင် format ပြန်လုပ်ခြင်း
+                    let timeVal = cloudRow[3];
+                    if (typeof timeVal === 'string' && timeVal.includes('T')) {
+                        let d = new Date(timeVal);
+                        timeVal = d.getHours().toString().padStart(2,'0') + ":" + d.getMinutes().toString().padStart(2,'0');
+                    }
+                    sp.innerHTML = `<div class="time-box">✅ ပြီးစီး - ${timeVal}</div>`;
+                    logText += `✅ <b>${t.text}</b> (${timeVal})<br>`;
+                } else {
+                    logText += `❌ <b>${t.text}</b> (မပြီးသေး)<br>`;
+                }
+                if (cloudRow && cloudRow[4]) ni.value = cloudRow[4];
+            });
+            document.getElementById('historyLogs').innerHTML = logText;
+        } catch (e) { console.log(e); }
+        document.getElementById('loading').style.display = 'none';
+    }
+
+    async function sync(id) {
+        const cb = document.getElementById(id);
+        const sp = document.getElementById('s'+id);
+        const note = document.getElementById('n'+id).value;
+        let time = "";
+
+        if (cb.checked) {
+            const now = new Date();
+            time = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+            sp.innerHTML = `<div class="time-box">✅ ပြီးစီး - ${time}</div>`;
+        } else {
+            sp.innerHTML = "";
+        }
+
+        await fetch(SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({ id, status: cb.checked, time, note })
+        });
+        // ဒေတာပို့ပြီးရင် မှတ်တမ်းကို update ပြန်လုပ်ရန်
+        setTimeout(loadCloud, 1000);
+    }
+</script>
+</body>
+</html>
